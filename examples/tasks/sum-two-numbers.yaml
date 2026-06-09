@@ -1,0 +1,10 @@
+id: sum-two-numbers
+prompt: "Add 17 and 25. Reply with only the number."
+expected:
+  assertion:
+    type: regex
+    pattern: "^\\s*42\\s*$"
+budget:
+  maxUsdPerTask: 0.01
+slo:
+  p95Ms: 5000

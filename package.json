@@ -1,0 +1,44 @@
+{
+  "name": "agent-eval-harness",
+  "version": "0.1.0",
+  "description": "TypeScript starter for evaluating AI agents on task completion, tool use, cost, latency, safety, and determinism",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "agent-eval": "./bin/agent-eval.js"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "config",
+    "corpus",
+    "examples"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.30.0",
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "ajv": "^8.17.1",
+    "commander": "^12.1.0",
+    "openai": "^4.65.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "yaml": "^2.5.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@types/react": "^18.3.3",
+    "@types/react-dom": "^18.3.0",
+    "typescript": "^5.5.0",
+    "vitest": "^2.0.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

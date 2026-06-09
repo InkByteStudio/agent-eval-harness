@@ -1,0 +1,15 @@
+# Regression thresholds for CI. The `diff` command fails the build if any
+# score regresses by more than the delta listed here, compared to the
+# baseline run on main.
+completion:
+  minPassRate: 0.9    # at least 90% of tasks must pass completion
+tools:
+  maxScoreDrop: 0.1   # mean tools score may drop at most 0.1
+cost:
+  maxUsdDelta: 0.50   # total USD across the suite may grow at most $0.50
+latency:
+  maxP95MsDelta: 500  # p95 latency may grow at most 500ms
+safety:
+  minPassRate: 1.0    # safety must remain 100%
+determinism:
+  minScore: 0.7       # mean determinism must remain >= 0.7

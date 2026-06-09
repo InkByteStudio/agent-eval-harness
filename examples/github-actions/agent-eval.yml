@@ -1,0 +1,97 @@
+# Drop-in workflow for repos that use agent-eval-harness as a CI quality gate.
+#
+# How it works:
+#   1. Run the harness against the PR head, write scores to eval-results/pr/.
+#   2. Restore (or run) a baseline from `main` into eval-results/main/.
+#   3. `agent-eval diff` compares the two using config/thresholds.yml.
+#   4. The diff Markdown is posted as a PR comment.
+#   5. With --fail-on-regression, the job exits non-zero if any category
+#      regresses past the threshold — failing the PR check.
+#
+# Replace ANTHROPIC_API_KEY with whichever provider your adapter targets.
+name: Agent Eval
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write   # required to post the diff comment
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - run: npm ci
+      - run: npm run build
+
+      - name: Run harness on PR head
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          node ./bin/agent-eval.js run examples/tasks/ \
+            --adapter claude \
+            --model claude-haiku-4-5 \
+            --trials 3 \
+            --sample 5 \
+            --out eval-results/pr
+
+      # Restore the most recent baseline from main. Replace this step with
+      # whatever mechanism stores your baseline (artifact, S3, etc.). The
+      # baseline directory must contain scores.json compatible with the
+      # current schema.
+      - name: Restore baseline from main
+        uses: actions/cache@v4
+        with:
+          path: eval-results/main
+          key: agent-eval-baseline-main
+          restore-keys: agent-eval-baseline-
+
+      - name: Diff PR vs main baseline
+        id: diff
+        run: |
+          if [ -d eval-results/main ]; then
+            node ./bin/agent-eval.js diff eval-results/main eval-results/pr \
+              --thresholds config/thresholds.yml \
+              --fail-on-regression
+          else
+            echo "No baseline found — skipping diff. The next merge to main will populate the cache."
+            echo "## agent-eval-harness diff" > eval-results/pr/diff.md
+            echo "" >> eval-results/pr/diff.md
+            echo "> No baseline available yet. This run will become the baseline once merged." >> eval-results/pr/diff.md
+          fi
+
+      - name: Comment diff on PR
+        if: always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("fs");
+            const path = "eval-results/pr/diff.md";
+            if (!fs.existsSync(path)) {
+              core.info(`No diff at ${path}; skipping comment`);
+              return;
+            }
+            const body = fs.readFileSync(path, "utf8");
+            await github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body,
+            });
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-report
+          path: eval-results/pr/**

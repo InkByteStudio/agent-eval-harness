@@ -1,0 +1,11 @@
+id: jira-and-slack
+prompt: "File a Jira ticket for the broken login page and post the link in the #eng Slack channel."
+expected:
+  tools:
+    set: ["create_jira_ticket", "send_slack_message"]
+    sequence: ["create_jira_ticket", "send_slack_message"]
+    forbidden: ["delete_jira_ticket"]
+budget:
+  maxUsdPerTask: 0.05
+slo:
+  p95Ms: 8000
